@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Iron Man Cyber Rush</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #040711;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #fff;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(16, 24, 52, 0.85), rgba(3, 6, 16, 0.96));
+      z-index: 20;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.3s ease;
+    }
+    .hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 6.8vw, 4rem);
+      font-weight: 900;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, #ff3b3b, #fbbf24, #00e5ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 28px rgba(251, 191, 36, 0.25);
+      margin-bottom: 14px;
+    }
+    .gameover-title {
+      background: linear-gradient(90deg, #ff1e42, #ff6b35, #fbbf24);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 32px rgba(255, 30, 66, 0.45);
+    }
+    .win-title {
+      font-size: clamp(2.6rem, 8vw, 4.8rem);
+      background: linear-gradient(90deg, #00ffaa, #00e5ff, #fde047);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 36px rgba(0, 255, 170, 0.55);
+      margin-bottom: 28px;
+    }
+    .jovan-center {
+      font-size: clamp(1.5rem, 4.5vw, 2.5rem);
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: #00e5ff;
+      text-shadow: 0 0 18px rgba(0, 229, 255, 0.75);
+      margin-bottom: 34px;
+    }
+    p.subtitle {
+      color: #cbd5e1;
+      max-width: 440px;
+      font-size: 1.1rem;
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+    button.btn {
+      background: linear-gradient(135deg, #dc2626, #f59e0b);
+      color: #ffffff;
+      border: 2px solid #fde047;
+      padding: 15px 42px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      letter-spacing: 1.5px;
+    }
+    button.btn:active {
+      transform: scale(0.95);
+    }
+    button.win-btn {
+      background: linear-gradient(135deg, #00c896, #00b8ff);
+      color: #030712;
+      border: 2px solid #a7f3d0;
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.55);
+    }
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .hud-box {
+      background: rgba(8, 15, 35, 0.75);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      backdrop-filter: blur(6px);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.45);
+    }
+    .hud-box span {
+      color: #00e5ff;
+      font-size: 1.25rem;
+      margin-left: 6px;
+    }
+    .touch-hint {
+      margin-top: 20px;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud" class="hidden">
+    <div class="hud-box">SCORE:<span id="score-val">0</span> / 2000</div>
+    <div class="hud-box">ARC CORES:<span id="orb-val">0</span></div>
+  </div>
+
+  <!-- Welcome Screen -->
+  <div id="start-screen" class="overlay">
+    <h1>WELCOME TO THE GAME</h1>
+    <div class="jovan-center">JOVAN</div>
+    <button class="btn" id="start-btn">START GAME</button>
+    <div class="touch-hint">Swipe Left / Right to steer • Swipe Up or Tap to jump</div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="overlay hidden">
+    <h1 class="gameover-title">GAME OVER</h1>
+    <p class="subtitle" id="final-stats">Final Score: 0 | Arc Cores: 0</p>
+    <button class="btn" id="restart-btn">PLAY AGAIN</button>
+  </div>
+
+  <!-- Win Screen (2000 Points) -->
+  <div id="win-screen" class="overlay hidden">
+    <h1 class="win-title">YOU WON</h1>
+    <button class="btn win-btn" id="win-restart-btn">PLAY AGAIN</button>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // --- SOUND FX (Web Audio API) ---
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, slideTo = null, delay = 0) {
+      if (!audioCtx) return;
+      const startTime = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, startTime + duration);
+      }
+      gain.gain.setValueAtTime(0.15, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration);
+    }
+
+    // --- SCENE & PROCEDURAL STUDIO REFLECTION SETUP ---
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.25;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x040711);
+    scene.fog = new THREE.FogExp2(0x040711, 0.017);
+
+    // Procedural environment map for realistic metallic armor reflections
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    const envGeo = new THREE.SphereGeometry(20, 24, 24);
+    const envMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.BackSide });
+    envScene.add(new THREE.Mesh(envGeo, envMat));
+    const stripLight1 = new THREE.Mesh(new THREE.BoxGeometry(18, 2, 2), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    stripLight1.position.set(0, 12, 8);
+    const stripLight2 = new THREE.Mesh(new THREE.BoxGeometry(2, 14, 2), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    stripLight2.position.set(-10, 4, -6);
+    const stripLight3 = new THREE.Mesh(new THREE.BoxGeometry(2, 14, 2), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+    stripLight3.position.set(10, 4, -6);
+    envScene.add(stripLight1, stripLight2, stripLight3);
+    scene.environment = pmremGenerator.fromScene(envScene).texture;
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(0, 5.2, 10.5);
+    camera.lookAt(0, 1.5, -10);
+
+    // Studio & Rim Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.2);
+    keyLight.position.set(6, 14, 10);
+    scene.add(keyLight);
+
+    const rimLightLeft = new THREE.DirectionalLight(0x00e5ff, 1.5);
+    rimLightLeft.position.set(-10, 8, -8);
+    scene.add(rimLightLeft);
+
+    const rimLightRight = new THREE.DirectionalLight(0xff4d4d, 1.2);
+    rimLightRight.position.set(10, 6, -6);
+    scene.add(rimLightRight);
+
+    const arcPointLight = new THREE.PointLight(0x00f0ff, 3.2, 14);
+    arcPointLight.position.set(0, 2.5, 2.5);
+    scene.add(arcPointLight);
+
+    // --- NEON TRACK ---
+    const LANES = [-2.6, 0, 2.6];
+    const trackGeo = new THREE.PlaneGeometry(9.5, 220);
+    const trackMat = new THREE.MeshStandardMaterial({
+      color: 0x091024,
+      roughness: 0.3,
+      metalness: 0.75
+    });
+    const track = new THREE.Mesh(trackGeo, trackMat);
+    track.rotation.x = -Math.PI / 2;
+    track.position.z = -90;
+    scene.add(track);
+
+    const railGeo = new THREE.BoxGeometry(0.18, 0.35, 220);
+    const railMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    [-4.7, 4.7].forEach(x => {
+      const rail = new THREE.Mesh(railGeo, railMat);
+      rail.position.set(x, 0.18, -90);
+      scene.add(rail);
+    });
+
+    const lineGeo = new THREE.BoxGeometry(0.06, 0.05, 220);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+    [-1.3, 1.3].forEach(x => {
+      const line = new THREE.Mesh(lineGeo, lineMat);
+      line.position.set(x, 0.03, -90);
+      scene.add(line);
+    });
+
+    const gridStrips = [];
+    const stripGeo = new THREE.BoxGeometry(9.2, 0.04, 0.25);
+    const stripMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+    for (let i = 0; i < 28; i++) {
+      const strip = new THREE.Mesh(stripGeo, stripMat);
+      strip.position.set(0, 0.02, -i * 8);
+      scene.add(strip);
+      gridStrips.push(strip);
+    }
+
+    // --- REALISTIC MOVIE IRON MAN (MARK LXXXV SCULPTED ARMOR) ---
+    const ironMan = new THREE.Group();
+
+    const hotRodRed = new THREE.MeshPhysicalMaterial({
+      color: 0xb81414,
+      metalness: 0.92,
+      roughness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.12
+    });
+
+    const titaniumGold = new THREE.MeshPhysicalMaterial({
+      color: 0xe6b432,
+      metalness: 0.95,
+      roughness: 0.2,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.15
+    });
+
+    const darkCarbon = new THREE.MeshStandardMaterial({
+      color: 0x1c222d,
+      metalness: 0.8,
+      roughness: 0.45
+    });
+
+    const arcEnergy = new THREE.MeshBasicMaterial({ color: 0x67f3ff });
+    const arcCoreBright = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    // 1. SCULPTED CHEST & V-TAPER TORSO
+    const upperChest = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.44, 0.68, 16), hotRodRed);
+    upperChest.scale.set(1.08, 1, 0.66);
+    upperChest.position.y = 1.68;
+    ironMan.add(upperChest);
+
+    [-0.23, 0.23].forEach((x, idx) => {
+      const pec = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.16), hotRodRed);
+      pec.position.set(x, 1.72, -0.27);
+      pec.rotation.y = idx === 0 ? 0.18 : -0.18;
+      pec.rotation.x = -0.1;
+      ironMan.add(pec);
+    });
+
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.08, 10, 20), hotRodRed);
+    collar.rotation.x = Math.PI / 2.2;
+    collar.position.set(0, 2.02, -0.02);
+    ironMan.add(collar);
+
+    const midTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.38, 0.46, 16), darkCarbon);
+    midTorso.scale.set(1.04, 1, 0.64);
+    midTorso.position.y = 1.15;
+    ironMan.add(midTorso);
+
+    [-0.24, 0.24].forEach((x, idx) => {
+      const ribPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.44), titaniumGold);
+      ribPlate.position.set(x, 1.16, -0.03);
+      ribPlate.rotation.z = idx === 0 ? -0.12 : 0.12;
+      ironMan.add(ribPlate);
+    });
+
+    const abCenter = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.38, 0.14), hotRodRed);
+    abCenter.position.set(0, 1.15, -0.24);
+    ironMan.add(abCenter);
+
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.32, 0.26, 14), hotRodRed);
+    pelvis.scale.set(1.06, 1, 0.66);
+    pelvis.position.y = 0.85;
+    ironMan.add(pelvis);
+
+    // 2. MOVIE ARC REACTOR
+    const reactorBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 0.08, 18), titaniumGold);
+    reactorBezel.rotation.x = Math.PI / 2;
+    reactorBezel.position.set(0, 1.71, -0.34);
+    ironMan.add(reactorBezel);
+
+    const reactorGlowRing = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.09, 18), arcEnergy);
+    reactorGlowRing.rotation.x = Math.PI / 2;
+    reactorGlowRing.position.set(0, 1.71, -0.345);
+    ironMan.add(reactorGlowRing);
+
+    const reactorInner = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.1, 12), arcCoreBright);
+    reactorInner.rotation.x = Math.PI / 2;
+    reactorInner.position.set(0, 1.71, -0.35);
+    ironMan.add(reactorInner);
+
+    // Back Spine & Flight Flaps
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.85, 0.12), titaniumGold);
+    spine.position.set(0, 1.52, 0.28);
+    ironMan.add(spine);
+
+    const backReactor = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 14), arcEnergy);
+    backReactor.rotation.x = Math.PI / 2;
+    backReactor.position.set(0, 1.68, 0.32);
+    ironMan.add(backReactor);
+
+    [-0.24, 0.24].forEach((x, idx) => {
+      const backWing = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.08), hotRodRed);
+      backWing.position.set(x, 1.65, 0.3);
+      backWing.rotation.y = idx === 0 ? -0.22 : 0.22;
+      backWing.rotation.z = idx === 0 ? 0.14 : -0.14;
+      ironMan.add(backWing);
+    });
+
+    // 3. ANATOMICALLY CONTOURED HELMET & GOLD FACEPLATE
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 2.38, -0.02);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 20), hotRodRed);
+    cranium.scale.set(0.88, 1.12, 1.02);
+    headGroup.add(cranium);
+
+    const jaw = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.17, 0.26, 14), hotRodRed);
+    jaw.scale.set(0.92, 1, 1.05);
+    jaw.position.set(0, -0.18, -0.04);
+    headGroup.add(jaw);
+
+    const maskUpper = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 16, 0, Math.PI, 0, Math.PI), titaniumGold);
+    maskUpper.rotation.y = Math.PI;
+    maskUpper.scale.set(0.84, 1.05, 0.98);
+    maskUpper.position.set(0, -0.02, -0.04);
+    headGroup.add(maskUpper);
+
+    const chinGuard = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.12), hotRodRed);
+    chinGuard.position.set(0, -0.28, -0.28);
+    headGroup.add(chinGuard);
+
+    [-0.11, 0.11].forEach((x, idx) => {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.032, 0.06), arcCoreBright);
+      eye.position.set(x, 0.02, -0.32);
+      eye.rotation.z = idx === 0 ? -0.18 : 0.18;
+      eye.rotation.y = idx === 0 ? 0.25 : -0.25;
+      headGroup.add(eye);
+    });
+
+    ironMan.add(headGroup);
+
+    // 4. ARTICULATED ARMS WITH SHOULDER PAULDRONS & PALM REPULSORS
+    function createArm(side) {
+      const armPivot = new THREE.Group();
+      armPivot.position.set(side * 0.62, 1.88, 0);
+
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), hotRodRed);
+      shoulder.scale.set(1.05, 1.15, 1.1);
+      armPivot.add(shoulder);
+
+      const bicep = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.36, 12), titaniumGold);
+      bicep.position.y = -0.26;
+      armPivot.add(bicep);
+
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), darkCarbon);
+      elbow.position.y = -0.46;
+      armPivot.add(elbow);
+
+      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.38, 12), hotRodRed);
+      forearm.position.y = -0.66;
+      armPivot.add(forearm);
+
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.16), hotRodRed);
+      hand.position.y = -0.9;
+      const repulsor = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), arcCoreBright);
+      repulsor.position.y = -0.98;
+      armPivot.add(hand, repulsor);
+
+      return armPivot;
+    }
+
+    const leftArm = createArm(-1);
+    const rightArm = createArm(1);
+    ironMan.add(leftArm, rightArm);
+
+    // 5. ARTICULATED LEGS WITH GOLD THIGHS, KNEE GUARDS & JET THRUSTER BOOTS
+    function createLeg(side) {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(side * 0.24, 0.78, 0);
+
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.42, 14), titaniumGold);
+      thigh.position.y = -0.2;
+      legPivot.add(thigh);
+
+      const thighTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.22), hotRodRed);
+      thighTrim.position.set(side * 0.16, -0.2, 0);
+      legPivot.add(thighTrim);
+
+      const knee = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.24), hotRodRed);
+      knee.position.set(0, -0.43, -0.04);
+      legPivot.add(knee);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.42, 14), hotRodRed);
+      shin.position.y = -0.65;
+      legPivot.add(shin);
+
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 0.38), hotRodRed);
+      foot.position.set(0, -0.88, -0.08);
+      legPivot.add(foot);
+
+      const thruster = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 12), arcEnergy);
+      thruster.rotation.x = Math.PI;
+      thruster.position.set(0, -1.06, 0);
+      legPivot.add(thruster);
+
+      return { legPivot, thruster };
+    }
+
+    const leftLegObj = createLeg(-1);
+    const rightLegObj = createLeg(1);
+    ironMan.add(leftLegObj.legPivot, rightLegObj.legPivot);
+
+    ironMan.position.y = 0.18;
+    scene.add(ironMan);
+
+    // --- GAME STATE ---
+    const WIN_SCORE = 2000;
+    let isRunning = false;
+    let currentLane = 1;
+    let targetX = 0;
+    let velocityY = 0;
+    let isGrounded = true;
+    let speed = 26;
+    let score = 0;
+    let orbs = 0;
+    let spawnTimer = 0;
+
+    // Console hook for testing / invincibility
+    window.IronMan = {
+      godMode: false,
+      win: () => winGame(),
+      setScore: (s) => {
+        score = s;
+        scoreVal.textContent = Math.floor(score);
+      }
+    };
+
+    const obstacles = [];
+    const collectibles = [];
+
+    const obstacleGeo = new THREE.BoxGeometry(1.85, 1.45, 1.2);
+    const obstacleMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444,
+      emissive: 0x7f1d1d,
+      roughness: 0.25,
+      metalness: 0.6
+    });
+
+    const orbGeo = new THREE.OctahedronGeometry(0.55, 0);
+    const orbMat = new THREE.MeshStandardMaterial({
+      color: 0x00e5ff,
+      emissive: 0x0284c7,
+      metalness: 0.3,
+      roughness: 0.1
+    });
+
+    function clearEntities() {
+      obstacles.forEach(o => scene.remove(o));
+      collectibles.forEach(c => scene.remove(c));
+      obstacles.length = 0;
+      collectibles.length = 0;
+    }
+
+    function spawnRow() {
+      const blockedLane = Math.floor(Math.random() * 3);
+      const secondBlock = Math.random() > 0.55 ? (blockedLane + 1) % 3 : -1;
+
+      for (let lane = 0; lane < 3; lane++) {
+        if (lane === blockedLane || lane === secondBlock) {
+          const obs = new THREE.Mesh(obstacleGeo, obstacleMat);
+          obs.position.set(LANES[lane], 0.725, -115);
+          scene.add(obs);
+          obstacles.push(obs);
+        } else if (Math.random() > 0.3) {
+          const orb = new THREE.Mesh(orbGeo, orbMat);
+          orb.position.set(LANES[lane], 1.1, -115);
+          scene.add(orb);
+          collectibles.push(orb);
+        }
+      }
+    }
+
+    // --- CONTROLS (PHYSICAL TOUCH GESTURES + KEYBOARD) ---
+    function moveLeft() {
+      if (!isRunning) return;
+      if (currentLane > 0) {
+        currentLane--;
+        targetX = LANES[currentLane];
+        playTone(320, 'sine', 0.08, 480);
+      }
+    }
+
+    function moveRight() {
+      if (!isRunning) return;
+      if (currentLane < 2) {
+        currentLane++;
+        targetX = LANES[currentLane];
+        playTone(320, 'sine', 0.08, 480);
+      }
+    }
+
+    function jump() {
+      if (!isRunning || !isGrounded) return;
+      velocityY = 15;
+      isGrounded = false;
+      playTone(260, 'triangle', 0.25, 680);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') jump();
+    });
+
+    // Direct physical touch on screen: swipe left/right to steer, swipe up or tap anywhere to jump
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let hasSwiped = false;
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (!isRunning) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      hasSwiped = false;
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (!isRunning || hasSwiped) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+
+      if (Math.abs(dx) > 26 || Math.abs(dy) > 26) {
+        hasSwiped = true;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          if (dx > 0) moveRight();
+          else moveLeft();
+        } else if (dy < 0) {
+          jump();
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (!isRunning) return;
+      // Quick tap without dragging also triggers a jump
+      if (!hasSwiped) {
+        jump();
+      }
+    }, { passive: true });
+
+    // --- START, WIN & GAME OVER ---
+    const startScreen = document.getElementById('start-screen');
+    const gameOverScreen = document.getElementById('gameover-screen');
+    const winScreen = document.getElementById('win-screen');
+    const hud = document.getElementById('hud');
+    const scoreVal = document.getElementById('score-val');
+    const orbVal = document.getElementById('orb-val');
+    const finalStats = document.getElementById('final-stats');
+
+    const BASE_Y = 0.18;
+
+    function startGame() {
+      initAudio();
+      clearEntities();
+      currentLane = 1;
+      targetX = 0;
+      ironMan.position.set(0, BASE_Y, 0);
+      ironMan.rotation.set(0, 0, 0);
+      velocityY = 0;
+      isGrounded = true;
+      speed = 26;
+      score = 0;
+      orbs = 0;
+      spawnTimer = 0;
+
+      scoreVal.textContent = '0';
+      orbVal.textContent = '0';
+
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      winScreen.classList.add('hidden');
+      hud.classList.remove('hidden');
+      isRunning = true;
+      playTone(440, 'sine', 0.25, 880);
+    }
+
+    function endGame() {
+      isRunning = false;
+      playTone(220, 'sawtooth', 0.45, 55);
+      hud.classList.add('hidden');
+      finalStats.textContent = `Final Score: ${Math.floor(score)} | Arc Cores: ${orbs}`;
+      gameOverScreen.classList.remove('hidden');
+    }
+
+    function winGame() {
+      isRunning = false;
+      score = WIN_SCORE;
+      scoreVal.textContent = WIN_SCORE;
+      playTone(523.25, 'triangle', 0.18, null, 0);
+      playTone(659.25, 'triangle', 0.18, null, 0.12);
+      playTone(783.99, 'triangle', 0.18, null, 0.24);
+      playTone(1046.5, 'sine', 0.45, null, 0.36);
+
+      hud.classList.add('hidden');
+      winScreen.classList.remove('hidden');
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+    document.getElementById('win-restart-btn').addEventListener('click', startGame);
+
+    // --- MAIN LOOP ---
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // Pulse Boot Jet Thrusters
+      const thrusterPulse = 0.75 + Math.sin(now * 0.035) * 0.4;
+      leftLegObj.thruster.scale.set(1, thrusterPulse, 1);
+      rightLegObj.thruster.scale.set(1, thrusterPulse, 1);
+
+      if (isRunning) {
+        speed += dt * 0.45;
+        score += speed * dt * 1.5;
+
+        if (score >= WIN_SCORE) {
+          winGame();
+          renderer.render(scene, camera);
+          return;
+        }
+
+        scoreVal.textContent = Math.floor(score);
+
+        gridStrips.forEach(strip => {
+          strip.position.z += speed * dt;
+          if (strip.position.z > 10) strip.position.z -= 224;
+        });
+
+        // Smooth Lane Banking
+        ironMan.position.x += (targetX - ironMan.position.x) * Math.min(1, dt * 16);
+        ironMan.rotation.z = (ironMan.position.x - targetX) * 0.16;
+
+        // Jump / Jet Boost Physics
+        if (!isGrounded) {
+          ironMan.position.y += velocityY * dt;
+          velocityY -= 38 * dt;
+          ironMan.rotation.x = -0.28;
+          if (ironMan.position.y <= BASE_Y) {
+            ironMan.position.y = BASE_Y;
+            velocityY = 0;
+            isGrounded = true;
+            ironMan.rotation.x = 0;
+          }
+        }
+
+        // Running / Flight Pose Animation
+        const swing = Math.sin(now * 0.016) * (isGrounded ? 0.65 : 0.12);
+        leftLegObj.legPivot.rotation.x = swing;
+        rightLegObj.legPivot.rotation.x = -swing;
+        leftArm.rotation.x = isGrounded ? -swing * 0.8 : 0.48;
+        rightArm.rotation.x = isGrounded ? swing * 0.8 : 0.48;
+
+        // Spawn Obstacles & Arc Cores
+        spawnTimer += dt * speed;
+        if (spawnTimer > 19) {
+          spawnTimer = 0;
+          spawnRow();
+        }
+
+        // Update Obstacles & Collisions
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          obs.position.z += speed * dt;
+
+          const dx = Math.abs(obs.position.x - ironMan.position.x);
+          const dz = Math.abs(obs.position.z - ironMan.position.z);
+          if (!window.IronMan.godMode && dx < 1.15 && dz < 0.85 && (ironMan.position.y - BASE_Y) < 1.25) {
+            endGame();
+            break;
+          }
+
+          if (obs.position.z > 14) {
+            scene.remove(obs);
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // Update Arc Cores & Collection
+        for (let i = collectibles.length - 1; i >= 0; i--) {
+          const orb = collectibles[i];
+          orb.position.z += speed * dt;
+          orb.rotation.y += dt * 4;
+
+          const dx = Math.abs(orb.position.x - ironMan.position.x);
+          const dz = Math.abs(orb.position.z - ironMan.position.z);
+          const dy = Math.abs(orb.position.y - (ironMan.position.y + 1.1));
+
+          if (dx < 1.2 && dz < 1.1 && dy < 1.4) {
+            orbs++;
+            score += 50;
+            orbVal.textContent = orbs;
+            playTone(660, 'sine', 0.12, 990);
+            scene.remove(orb);
+            collectibles.splice(i, 1);
+
+            if (score >= WIN_SCORE) {
+              winGame();
+              break;
+            }
+            continue;
+          }
+
+          if (orb.position.z > 14) {
+            scene.remove(orb);
+            collectibles.splice(i, 1);
+          }
+        }
+      } else {
+        // Showcase realistic front armor & glowing Arc Reactor on welcome/end screens
+        ironMan.rotation.y = Math.PI + Math.sin(now * 0.0018) * 0.45;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
